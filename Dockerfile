@@ -1,4 +1,4 @@
-# Production Dockerfile for CreditWise FastAPI Underwriting Service
+# Lightweight production Dockerfile for CreditWise FastAPI Underwriting Service (Render / Cloud Run)
 FROM python:3.12-slim
 
 WORKDIR /app
@@ -11,13 +11,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq5 libgomp1
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash appuser
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements-api.txt .
+RUN pip install --no-cache-dir --default-timeout=120 --retries=5 -r requirements-api.txt
 
 COPY . .
 
-# Build baseline model bundle & drift reference profile
-RUN python -m src.train && chown -R appuser:appuser /app
+# Reuse tracked artifacts/model_bundle.joblib when present; train only as fallback
+RUN if [ ! -f artifacts/model_bundle.joblib ]; then python -m src.train; fi && chown -R appuser:appuser /app
 
 USER appuser
 EXPOSE 8000

@@ -9,7 +9,6 @@ __pycache__/
 frontend/.env*.local
 logs/*.db*
 logs/drift_reports/
-artifacts/*.joblib
 data/processed/
 frontend/node_modules/
 frontend/.next/

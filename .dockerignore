@@ -8,5 +8,4 @@ __pycache__
 frontend/node_modules
 frontend/.next
 logs/*.db*
-artifacts/*.joblib
 data/processed
