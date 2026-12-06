@@ -1,0 +1,96 @@
+# Multi-dataset ingestion manifest for CreditWise.
+# Enable additional external datasets here once placed under data/external/.
+sources:
+  - name: securetrust_primary
+    path: data/loan_approval_data.csv
+    adapter: securetrust
+    enabled: true
+    income_period: monthly
+    dti_scale: ratio
+    loan_term_unit: months
+    currency_multiplier: 1.0
+
+  - name: kaggle_dream_housing
+    path: data/external/dream_housing_loans.csv
+    adapter: configurable
+    enabled: false
+    income_period: monthly
+    dti_scale: ratio
+    loan_term_unit: months
+    currency_multiplier: 1.0
+    column_map:
+      Loan_ID: Applicant_ID
+      ApplicantIncome: Applicant_Income
+      CoapplicantIncome: Coapplicant_Income
+      Self_Employed: Employment_Status
+      Married: Marital_Status
+      Education: Education_Level
+      Property_Area: Property_Area
+      LoanAmount: Loan_Amount
+      Loan_Amount_Term: Loan_Term
+      Loan_Status: Loan_Approved
+      Credit_History: Credit_Score
+    value_maps:
+      Employment_Status:
+        "No": "Salaried"
+        "Yes": "Self-employed"
+      Marital_Status:
+        "Yes": "Married"
+        "No": "Single"
+      Education_Level:
+        "Graduate": "Graduate"
+        "Not Graduate": "Not Graduate"
+      Credit_Score:
+        "1": 740.0
+        "1.0": 740.0
+        "0": 510.0
+        "0.0": 510.0
+      Loan_Approved:
+        "Y": "Yes"
+        "N": "No"
+    defaults:
+      Loan_Purpose: "Home"
+      Employer_Category: "Private"
+      Age: 34.0
+      Existing_Loans: 1.0
+      DTI_Ratio: 0.30
+      Savings: 8000.0
+      Collateral_Value: 25000.0
+
+  - name: lending_club_harmonized
+    path: data/external/lending_club_subset.csv
+    adapter: configurable
+    enabled: false
+    income_period: annual
+    dti_scale: percent
+    loan_term_unit: months
+    currency_multiplier: 1.0
+    column_map:
+      id: Applicant_ID
+      annual_inc: Applicant_Income
+      loan_amnt: Loan_Amount
+      term_months: Loan_Term
+      dti: DTI_Ratio
+      fico_range_low: Credit_Score
+      purpose: Loan_Purpose
+      loan_status: Loan_Approved
+      emp_type: Employment_Status
+    value_maps:
+      Loan_Purpose:
+        "debt_consolidation": "Personal"
+        "credit_card": "Personal"
+        "home_improvement": "Home"
+        "house": "Home"
+        "car": "Car"
+        "small_business": "Business"
+        "educational": "Education"
+      Loan_Approved:
+        "Fully Paid": "Yes"
+        "Current": "Yes"
+        "Charged Off": "No"
+        "Default": "No"
+    defaults:
+      Coapplicant_Income: 0.0
+      Property_Area: "Urban"
+      Education_Level: "Graduate"
+      Employer_Category: "Private"

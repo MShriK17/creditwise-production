@@ -1,0 +1,109 @@
+name: CreditWise CI
+
+on:
+  push:
+    branches: ["main", "develop"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  backend-qa:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: creditwise
+          POSTGRES_PASSWORD: creditwise_ci_password
+          POSTGRES_DB: creditwise_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install ".[dev]"
+
+      - name: Lint & Typecheck (ruff + mypy)
+        run: |
+          ruff check src api tests
+          mypy src api
+
+      - name: Train & Harmonize Smoke Check
+        run: |
+          python -m src.data.harmonize
+          python -m src.train
+
+      - name: Run Alembic Migrations & Pytest
+        env:
+          CREDITWISE_ENV: test
+          DATABASE_URL: postgresql+psycopg://creditwise:creditwise_ci_password@localhost:5432/creditwise_test
+          JWT_SECRET_KEY: ci-ephemeral-test-secret-do-not-use-in-prod
+        run: |
+          alembic upgrade head
+          pytest -v --cov=src --cov=api --cov-report=term-missing
+
+  frontend-qa:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci || npm install
+
+      - name: TypeScript & ESLint checks
+        run: |
+          npx tsc --noEmit
+          npm run lint
+
+      - name: Production Next.js build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000
+        run: npm run build
+
+  docker-build:
+    needs: [backend-qa, frontend-qa]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build API image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Dockerfile
+          push: false
+          tags: creditwise-api:ci
+
+      - name: Build Frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile
+          push: false
+          tags: creditwise-frontend:ci

@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: creditwise-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - key: CREDITWISE_ENV
+        value: production
+      - key: CREDITWISE_SEED_DEV_USERS
+        value: "false"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WEB_CONCURRENCY
+        value: "1"
