@@ -1,17 +1,5 @@
-# Production multi-stage Dockerfile for CreditWise FastAPI Underwriting Service
-FROM python:3.12-slim AS builder
-
-WORKDIR /build
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
-
-RUN apt-get update && apt-get install -y --no-install-recommends build-essential libpq-dev \
-    && rm -rf /var/lib/apt/lists/*
-
-COPY requirements.txt .
-RUN pip wheel --no-cache-dir --wheel-dir /wheels -r requirements.txt
-
-FROM python:3.12-slim AS runtime
+# Production Dockerfile for CreditWise FastAPI Underwriting Service
+FROM python:3.12-slim
 
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -19,16 +7,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     CREDITWISE_ENV=production \
     PORT=8000
 
-RUN apt-get update && apt-get install -y --no-install-recommends libpq5 curl \
+RUN apt-get update && apt-get install -y --no-install-recommends libpq5 libgomp1 curl \
     && rm -rf /var/lib/apt/lists/* \
     && useradd --create-home --shell /bin/bash appuser
 
-COPY --from=builder /wheels /wheels
-RUN pip install --no-cache-dir /wheels/* && rm -rf /wheels
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY . .
 
-# Build baseline model bundle & drift reference profile if absent
+# Build baseline model bundle & drift reference profile
 RUN python -m src.train && chown -R appuser:appuser /app
 
 USER appuser

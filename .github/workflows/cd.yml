@@ -1,9 +1,6 @@
 name: CreditWise CD (GHCR + Cloud Run)
 
 on:
-  push:
-    branches: ["main"]
-    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
